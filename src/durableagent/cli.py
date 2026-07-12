@@ -11,6 +11,7 @@ from durableagent.logger import TurnLogger
 from durableagent.repl import AgentCLI
 from durableagent.scheduler import AutonomousTick
 from durableagent.state import StateStore
+from durableagent.tools.dashboard_cli import main as dashboard_main
 
 app = typer.Typer()
 
@@ -41,6 +42,24 @@ def tick(workspace: str = ".") -> None:
     loop = AgentLoop(store, logger)
     result = AutonomousTick(store, loop).tick()
     print(result["content"])
+
+
+@app.command(name="dashboard")
+def dashboard(workspace: str = ".") -> None:
+    ws = Path(workspace)
+    dashboard_main([str(ws / "durableagent.db")])
+
+
+@app.command(name="reason")
+def reason(task: str, workspace: str = ".") -> None:
+    import asyncio
+
+    ws = Path(workspace)
+    store = StateStore(ws / "durableagent.db")
+    logger = TurnLogger(ws / "durableagent.jsonl")
+    hal = HumanAgentLoop(store, logger, registry=default_registry())
+    result = asyncio.run(hal.reason_next_action(task))
+    print(result)
 
 
 def main() -> Any:
