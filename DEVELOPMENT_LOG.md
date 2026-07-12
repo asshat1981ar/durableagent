@@ -35,11 +35,15 @@
 - Documented proposed addons, MCP servers, tools, and workflows in `docs/`
 - Initialized git repository and committed
 - Implemented `mcp-files` MCP server (`scripts/mcp_files_server.py`) with read/write/list/search over stdin/stdout JSON-RPC
-- Built standalone CLI tools in `src/durableagent/tools/`: `todo_cli.py`, `plan_cli.py`, `reflect_cli.py`, `gap_cli.py`, `agent_cli.py`
-- Promoted 3 generated stubs to real skills: `google-play`, `github-actions`, `release-notes`
+- Built standalone CLI tools in `src/durableagent/tools/`: `todo_cli.py`, `plan_cli.py`, `reflect_cli.py`, `gap_cli.py`, `agent_cli.py`, `dashboard_cli.py`
+- Promoted 6 generated stubs to real skills: `google-play`, `github-actions`, `release-notes`, `jetpack-compose`, `kotlin-migration`, `flaky-test`
 - Added LLM reasoning to `HumanAgentLoop`: `_reason()` heuristic + async `reason_next_action()` that parses JSON tool proposals via `LLMRouter`
-- Added `delete_todo()` and `list_reflections()` to `StateStore`
-- 80 tests passing
+- Added `delete_todo()`, `list_reflections()`, `list_plans()`, `save_cronjob()`, `list_cronjobs()`, `update_cronjob_last_run()` to `StateStore`
+- Wired `mcp-files` server into `HermesRuntime` via `MCPRegistry.find_server_for_tool()` and `MCPFilesClient`
+- Persisted Hermes cronjob specs in `CronScheduler` with unique job IDs, `list()`, and `mark_run()`
+- Built terminal dashboard (`dashboard_cli.py`) for goals/plans/todos/fixmes/reflections/cronjobs
+- Added `SafetyGate` and integrated it into `GatedExecutor.with_safety()` for allowlist/blocklist/risk-threshold controls
+- 90 tests passing
 
 ### Files created
 

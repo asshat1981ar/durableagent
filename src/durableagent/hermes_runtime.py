@@ -56,10 +56,31 @@ class HermesToolRunner:
 class HermesRuntime:
     """High-level wrapper that combines tool registry, MCP registry, and bridge."""
 
-    def __init__(self, request_dir: Path, result_dir: Path):
+    def __init__(self, request_dir: Path, result_dir: Path, workspace: Path | None = None):
         self.tools = ToolRegistry()
         self.mcp = MCPRegistry()
         self.bridge = HermesToolRunner(request_dir, result_dir, self.mcp)
+        self.workspace = workspace or Path.cwd()
 
     def execute(self, tool_name: str, arguments: dict[str, Any]) -> dict[str, Any]:
+        # If a registered MCP server exposes this tool, use the MCP client.
+        mcp_server = self.mcp.find_server_for_tool(tool_name)
+        if mcp_server:
+            from durableagent.mcp_files_client import MCPFilesClient
+
+            client = MCPFilesClient(self.workspace, mcp_server.command)
+            with client:
+                resp = client.call(tool_name, arguments)
+                return {"ok": "error" not in resp, "result": client.extract_text(resp)}
         return self.bridge.run(tool_name, arguments)
+
+    def register_mcp_files(self, command: list[str]) -> None:
+        from durableagent.mcp import MCPServer
+
+        self.mcp.register(
+            MCPServer(
+                "mcp-files",
+                command=command,
+                tools=["read_file", "write_file", "list_directory", "search_files"],
+            )
+        )

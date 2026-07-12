@@ -89,6 +89,20 @@ class StateStore:
             )
             return int(cur.lastrowid)
 
+    def list_plans(
+        self, *, status: str | None = None
+    ) -> list[dict[str, Any]]:
+        with sqlite3.connect(self.db_path) as conn:
+            conn.row_factory = sqlite3.Row
+            sql = "SELECT * FROM plans WHERE 1=1"
+            params: list[Any] = []
+            if status is not None:
+                sql += " AND status = ?"
+                params.append(status)
+            sql += " ORDER BY id"
+            rows = conn.execute(sql, params).fetchall()
+        return [dict(row) for row in rows]
+
     def get_plan(self, plan_id: int) -> dict[str, Any]:
         with sqlite3.connect(self.db_path) as conn:
             conn.row_factory = sqlite3.Row
@@ -251,3 +265,39 @@ class StateStore:
                 ),
             )
             return int(cur.lastrowid)
+
+    def save_cronjob(self, schedule: str, prompt: str, job_id: str) -> None:
+        now = self._now()
+        with sqlite3.connect(self.db_path) as conn:
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS cronjobs (
+                    id TEXT PRIMARY KEY,
+                    schedule TEXT NOT NULL,
+                    prompt TEXT NOT NULL,
+                    created_at TEXT NOT NULL,
+                    last_run TEXT
+                )
+                """
+            )
+            conn.execute(
+                "INSERT OR REPLACE INTO cronjobs (id, schedule, prompt, created_at) VALUES (?, ?, ?, ?)",
+                (job_id, schedule, prompt, now),
+            )
+
+    def list_cronjobs(self) -> list[dict[str, Any]]:
+        with sqlite3.connect(self.db_path) as conn:
+            conn.row_factory = sqlite3.Row
+            try:
+                rows = conn.execute("SELECT * FROM cronjobs ORDER BY created_at").fetchall()
+            except sqlite3.OperationalError:
+                return []
+        return [dict(row) for row in rows]
+
+    def update_cronjob_last_run(self, job_id: str) -> None:
+        now = self._now()
+        with sqlite3.connect(self.db_path) as conn:
+            conn.execute(
+                "UPDATE cronjobs SET last_run = ? WHERE id = ?",
+                (now, job_id),
+            )

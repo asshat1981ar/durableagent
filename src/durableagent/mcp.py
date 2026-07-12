@@ -6,13 +6,25 @@ from typing import Any
 class MCPServer:
     """Minimal model-context-protocol server descriptor."""
 
-    def __init__(self, name: str, command: str | None = None, url: str | None = None):
+    def __init__(
+        self,
+        name: str,
+        command: str | list[str] | None = None,
+        url: str | None = None,
+        tools: list[str] | None = None,
+    ):
         self.name = name
         self.command = command
         self.url = url
+        self.tools = tools or []
 
     def to_config(self) -> dict[str, Any]:
-        return {"name": self.name, "command": self.command, "url": self.url}
+        return {
+            "name": self.name,
+            "command": self.command,
+            "url": self.url,
+            "tools": self.tools,
+        }
 
 
 class MCPRegistry:
@@ -31,6 +43,12 @@ class MCPRegistry:
 
     def list(self) -> list[str]:
         return sorted(self._servers.keys())
+
+    def find_server_for_tool(self, tool_name: str) -> MCPServer | None:
+        for server in self._servers.values():
+            if tool_name in server.tools:
+                return server
+        return None
 
     def discover_from_skills(self, skill_dir: str) -> list[MCPServer]:
         """Stub: in the future, scan skill directories for MCP server definitions."""
