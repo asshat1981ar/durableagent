@@ -18,7 +18,42 @@ _STOP_WORDS = {
     "it",
     "this",
     "that",
+    "from",
+    "up",
+    "set",
+    "write",
+    "draft",
 }
+
+# Action verbs and generic words that are rarely skill names.
+_GENERIC_VERBS = {
+    "deploy",
+    "write",
+    "migrate",
+    "investigate",
+    "draft",
+    "set",
+    "build",
+    "run",
+    "create",
+    "add",
+    "fix",
+    "test",
+    "audit",
+}
+
+# Multi-word domain phrases worth detecting before single-word fallback.
+_DOMAIN_PHRASES = [
+    "ci/cd",
+    "github actions",
+    "google play",
+    "jetpack compose",
+    "ui test",
+    "release notes",
+    "git log",
+    "lm-eval-harness",
+    "model inference",
+]
 
 
 class SkillGapAnalyzer:
@@ -33,6 +68,9 @@ class SkillGapAnalyzer:
         available = {s.lower() for s in available_skills}
         gaps = []
         for kw in self._extract_keywords(task_description):
+            if kw in _GENERIC_VERBS and kw not in available:
+                # Skip raw generic verbs; rely on noun phrases instead.
+                continue
             if kw not in available and not any(kw in s for s in available):
                 gaps.append(
                     {"keyword": kw, "reason": f"No skill matches '{kw}'"}
@@ -44,9 +82,16 @@ class SkillGapAnalyzer:
         return gaps
 
     def _extract_keywords(self, text: str) -> list[str]:
-        words = []
+        low = text.lower()
         seen = set()
-        for raw in text.lower().split():
+        words: list[str] = []
+        # Multi-word phrases first.
+        for phrase in _DOMAIN_PHRASES:
+            if phrase in low and phrase not in seen:
+                seen.add(phrase)
+                words.append(phrase.replace(" ", "-").replace("/", "-"))
+        # Single words.
+        for raw in low.split():
             word = raw.strip(".,;:!?()[]{}\"'")
             if len(word) < 3 or word in _STOP_WORDS or not word.isalpha():
                 continue
