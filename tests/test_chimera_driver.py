@@ -1,6 +1,13 @@
 from durableagent.chimera_driver import ChimeraDriver
 from durableagent.human_loop import HumanLoop
-from durableagent.state import StateStore
+
+
+def _make_driver(tmp_path, approved: bool | None = None):
+    if approved is None:
+        gate = HumanLoop(approver=lambda _: True)
+    else:
+        gate = HumanLoop(approver=lambda _: approved)
+    return ChimeraDriver(tmp_path), gate
 
 
 def test_chimera_goal(tmp_path):
@@ -21,17 +28,20 @@ def test_chimera_tick(tmp_path):
 
 
 def test_chimera_dispatch_research_approved(tmp_path):
+    gate = HumanLoop(approver=lambda _: True)
     driver = ChimeraDriver(tmp_path)
-    # Replace gate with auto-approver for test
-    driver.loop.gate = HumanLoop(approver=lambda _: True)
+    driver.loop.gate = gate
+    driver.loop.executor.gate = gate
     result = driver.dispatch_research("competitors")
     assert result["status"] == "done"
     assert "Research competitors" in result["result"]
 
 
 def test_chimera_dispatch_research_rejected(tmp_path):
+    gate = HumanLoop(approver=lambda _: False)
     driver = ChimeraDriver(tmp_path)
-    driver.loop.gate = HumanLoop(approver=lambda _: False)
+    driver.loop.gate = gate
+    driver.loop.executor.gate = gate
     result = driver.dispatch_research("competitors")
     assert result["status"] == "rejected"
 

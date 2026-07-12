@@ -40,14 +40,15 @@ class HermesToolRunner:
         )
         return req_path
 
-    def _poll_result(self, request_name: str, timeout: float = 5.0) -> dict[str, Any] | None:
+    def _poll_result(self, _request_name: str, timeout: float = 5.0) -> dict[str, Any] | None:
         import time
 
         deadline = time.time() + timeout
         while time.time() < deadline:
             for result_path in sorted(self.result_dir.glob("*.json")):
-                if result_path.name == request_name:
-                    return json.loads(result_path.read_text(encoding="utf-8"))
+                payload = json.loads(result_path.read_text(encoding="utf-8"))
+                result_path.unlink()
+                return payload
             time.sleep(0.1)
         return None
 

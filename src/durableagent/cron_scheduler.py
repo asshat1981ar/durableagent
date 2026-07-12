@@ -20,10 +20,6 @@ class CronScheduler:
         self.workspace = workspace
 
     def schedule_tick(self, schedule: str, prompt: str) -> int:
-        now = datetime.now(timezone.utc).isoformat()
-        with self.store.db_path as _:
-            pass
-        # Store as a plan/todo pair so it is durable and visible.
         plan_id = self.store.create_plan(
             title=f"Scheduled tick: {schedule}",
             body=prompt,
