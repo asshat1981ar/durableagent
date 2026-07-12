@@ -34,7 +34,12 @@
 - Generated 10 stub skills in `generated-skills/`
 - Documented proposed addons, MCP servers, tools, and workflows in `docs/`
 - Initialized git repository and committed
-- 77 tests passing
+- Implemented `mcp-files` MCP server (`scripts/mcp_files_server.py`) with read/write/list/search over stdin/stdout JSON-RPC
+- Built standalone CLI tools in `src/durableagent/tools/`: `todo_cli.py`, `plan_cli.py`, `reflect_cli.py`, `gap_cli.py`, `agent_cli.py`
+- Promoted 3 generated stubs to real skills: `google-play`, `github-actions`, `release-notes`
+- Added LLM reasoning to `HumanAgentLoop`: `_reason()` heuristic + async `reason_next_action()` that parses JSON tool proposals via `LLMRouter`
+- Added `delete_todo()` and `list_reflections()` to `StateStore`
+- 80 tests passing
 
 ### Files created
 
@@ -51,6 +56,10 @@ durableagent/
 │   └── proposed-tools.md
 ├── generated-skills/
 │   └── auto-*/SKILL.md (10 stubs)
+├── skills/
+│   ├── google-play/SKILL.md
+│   ├── github-actions/SKILL.md
+│   └── release-notes/SKILL.md
 ├── src/durableagent/
 │   ├── __init__.py
 │   ├── __main__.py
@@ -80,6 +89,12 @@ durableagent/
 │   ├── skill_registry.py
 │   ├── state.py
 │   ├── subagent.py
+│   ├── tools/
+│   │   ├── agent_cli.py
+│   │   ├── gap_cli.py
+│   │   ├── plan_cli.py
+│   │   ├── reflect_cli.py
+│   │   └── todo_cli.py
 │   ├── tools.py
 │   └── workflows.py
 ├── tests/
@@ -92,6 +107,7 @@ durableagent/
 │   ├── test_gated_executor.py
 │   ├── test_hermes_runtime.py
 │   ├── test_human_agent_loop.py
+│   ├── test_human_agent_loop_llm.py
 │   ├── test_human_loop.py
 │   ├── test_human_repl.py
 │   ├── test_llm.py
@@ -111,6 +127,7 @@ durableagent/
 └── scripts/
     ├── autonomous_tick.sh
     ├── hermes_bridge.py
+    ├── mcp_files_server.py
     ├── run_chimera_goal.py
     └── README.md
 ```
@@ -120,7 +137,7 @@ durableagent/
 - Git repository initialized in workspace.
 - pytest installed to local `.deps/` because virtualenv creation fails on this Termux/PRoot setup.
 - Tests run with: `cd durableagent && PYTHONPATH=src:.deps python3 -m pytest`
-- All 77 tests passing.
+- All 80 tests passing.
 
 ### How to run
 
@@ -128,14 +145,14 @@ durableagent/
 cd /mnt/sdcard/project-chimera-workspace/durableagent
 PYTHONPATH=src:.deps python3 -m pytest
 PYTHONPATH=src:.deps python3 -m durableagent human-repl
+PYTHONPATH=src:.deps python3 src/durableagent/tools/todo_cli.py list
 ```
 
 ### Next steps / future work
 
-1. Implement the proposed standalone tools (todo-cli, plan-cli, reflect-cli, gap-cli, agent-cli)
-2. Build one real MCP server (e.g., `mcp-files`) and wire it into `HermesRuntime`
-3. Add LLM-driven reasoning to `HumanAgentLoop` for non-trivial decisions
-4. Persist Hermes `cronjob` specs and background tick results
-5. Web UI or terminal dashboard for agent state
-6. Promote generated stub skills to real reviewed skills
-7. Add safety/allowlist gates before autonomous file edits
+1. Wire `mcp-files` server into `HermesRuntime` and `ToolRegistry`
+2. Persist Hermes `cronjob` specs and background tick results
+3. Web UI or terminal dashboard for agent state
+4. Promote remaining generated stubs to real reviewed skills
+5. Add safety/allowlist gates before autonomous file edits
+6. Add real OpenAI/Anthropic provider configuration via env vars

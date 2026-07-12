@@ -147,6 +147,24 @@ class StateStore:
                 (status, now, todo_id),
             )
 
+    def delete_todo(self, todo_id: int) -> None:
+        with sqlite3.connect(self.db_path) as conn:
+            conn.execute("DELETE FROM todos WHERE id = ?", (todo_id,))
+
+    def list_reflections(
+        self, *, trigger: str | None = None
+    ) -> list[dict[str, Any]]:
+        with sqlite3.connect(self.db_path) as conn:
+            conn.row_factory = sqlite3.Row
+            sql = "SELECT * FROM reflections WHERE 1=1"
+            params: list[Any] = []
+            if trigger is not None:
+                sql += " AND trigger = ?"
+                params.append(trigger)
+            sql += " ORDER BY id"
+            rows = conn.execute(sql, params).fetchall()
+        return [dict(row) for row in rows]
+
     def create_fixme(self, content: str, *, source: str = "user") -> int:
         now = self._now()
         with sqlite3.connect(self.db_path) as conn:
